@@ -1,10 +1,10 @@
-# mimotion 优化版
+# Zepp Life（原小米运动）刷步数 · mimotion 优化版
 
 > 本项目在 **[TonyJiangWJ/mimotion](https://github.com/TonyJiangWJ/mimotion)** 的基础上修改，原作者为 [TonyJiangWJ](https://github.com/TonyJiangWJ)。感谢原作者及上游贡献者。改编所依据的[源码版本](https://github.com/TonyJiangWJ/mimotion/tree/e64b592a5ad508daf42c1804fa157dc62b19b068)和具体改动见 [NOTICE](NOTICE)。
 
-Zepp Life（原小米运动）多账号刷步数脚本。用 Python 独立运行，或通过 GitHub Actions 定时执行。每个账号可以单独启停、设置步数范围，工作日和周末按不同节奏分配步数。
+Zepp Life（原小米运动）多账号刷步数脚本。可直接运行 Python，也可以用青龙面板或 GitHub Actions 定时执行。每个账号可以单独启停、设置步数范围，工作日和周末按不同节奏分配步数。
 
-[本地部署](#本地部署) · [GitHub Actions](#github-actions) · [通知设置](#通知设置) · [常见问题](#常见问题)
+[本地部署](#本地部署) · [青龙拉库教程](#青龙拉库教程) · [GitHub Actions](#github-actions) · [通知设置](#通知设置) · [常见问题](#常见问题)
 
 ## 新版改了什么
 
@@ -39,8 +39,8 @@ Zepp Life（原小米运动）多账号刷步数脚本。用 Python 独立运行
 推荐 Python 3.11。在安装了 Git 和 Python 的终端中运行以下命令。
 
 ```bash
-git clone https://github.com/ByelikovTao/mimotion-optimized.git
-cd mimotion-optimized
+git clone https://github.com/ByelikovTao/ZeppLife-Steps.git
+cd ZeppLife-Steps
 python -m venv .venv
 ```
 
@@ -93,13 +93,97 @@ python main.py --check
 
 ### 3. 每天执行 8 次
 
-本地运行一次就退出。常驻 Linux 主机可以使用 `crontab -e` 配置定时任务。下面假设系统时区是北京时间，项目目录为 `/opt/mimotion-optimized`。请按实际安装路径修改。
+本地运行一次就退出。常驻 Linux 主机可以使用 `crontab -e` 配置定时任务。下面假设系统时区是北京时间，项目目录为 `/opt/ZeppLife-Steps`。请按实际安装路径修改。
 
 ```cron
-0 8,9,12,14,17,18,20,22 * * * cd /opt/mimotion-optimized && .venv/bin/python main.py
+0 8,9,12,14,17,18,20,22 * * * cd /opt/ZeppLife-Steps && .venv/bin/python main.py
 ```
 
-请只选择一种调度方式，避免本地任务和 GitHub Actions 同时提交同一账号。
+本地定时任务、青龙和 GitHub Actions 三选一，避免重复提交同一账号。
+
+## 青龙拉库教程
+
+本节以青龙 2.25.0 的 Docker 环境为例。青龙只负责拉取代码和定时运行，脚本本身可独立运行。**入口是 `main.py`，账号用 JSON 配置。** 如果此前用的是 `task mimotion/run.py` 和多条 `MIMOTION` 变量，公开版不会自动导入这些变量。先预览，再停用旧任务并切换，避免重复提交。
+
+### 1. 在订阅管理里拉库
+
+打开 **订阅管理 → 新建订阅**，把下面整行粘贴到「名称」输入框。支持导入命令的版本会自动填入链接、分支和筛选条件。
+
+```bash
+ql repo https://github.com/ByelikovTao/ZeppLife-Steps.git "^main[.]py$" "test_offline[.]py$" "^(engine[.]py|settings[.]py|util/.*[.]py|requirements[.]txt|config[.]example[.]json)$" "main" "py txt json"
+```
+
+对照下表补全或手动填写。**订阅的定时规则只负责更新代码**，同步步数的时间在第 4 步设置。
+
+| 字段 | 填写内容 |
+| --- | --- |
+| 名称 | `ZeppLife-Steps` |
+| 类型 | 公开仓库 |
+| 链接 | `https://github.com/ByelikovTao/ZeppLife-Steps.git` |
+| 分支 | `main` |
+| 定时类型 / 定时规则 | `crontab` / `0 3 * * *`，每天 03:00 更新 |
+| 白名单 | `^main[.]py$` |
+| 黑名单 | `test_offline[.]py$` |
+| 依赖文件 | 复制下方整行正则表达式 |
+| 文件后缀 | `py txt json`，空格分隔，不带点 |
+| 自动添加任务 / 自动删除任务 | 都关闭，后面手动创建一个任务 |
+
+「依赖文件」填写以下内容，确保保留 `util/` 子目录。
+
+```text
+^(engine[.]py|settings[.]py|util/.*[.]py|requirements[.]txt|config[.]example[.]json)$
+```
+
+保存后点订阅旁的 **运行**。在 **脚本管理** 确认目录中有 `main.py`、`settings.py`、`engine.py`、`util/zepp_helper.py` 和 `util/aes_help.py`。下文默认目录名为 `ByelikovTao_ZeppLife-Steps_main`，如使用 Fork 或其他版本，请替换成面板实际生成的目录名。
+
+### 2. 安装 Python 依赖
+
+在 **依赖管理 → Python3 → 新建依赖** 中逐个安装以下包。注意包名是 `pycryptodome`，模块名才是 `Crypto`。
+
+```text
+requests
+pytz
+pycryptodome
+python-dotenv
+filelock
+```
+
+也可以在青龙容器内使用 Python 3.11 按仓库的版本范围安装，二选一即可。
+
+```bash
+python3 -m pip install --user -r /ql/data/scripts/ByelikovTao_ZeppLife-Steps_main/requirements.txt
+```
+
+### 3. 单独保存账号配置
+
+推荐把 [config.example.json](config.example.json) 的内容复制到容器内的 `/ql/data/config/zepp-life.json`，按[账号示例](#1-配置账号)替换账号密码并将需要运行的 `enabled` 设为 `true`。把配置放在订阅目录之外，后续拉库不用再填。确保运行任务的用户可读，切勿把密码写到任务命令中。
+
+也可以在 **环境变量** 中新建**一条** `CONFIG`，值为完整 JSON。仅在没有其他任务使用同名变量时选择此方式，并从下方两条命令中去掉 `--config /ql/data/config/zepp-life.json`。正式命令末尾的 `--` 也要去掉。通知按需添加 `MIMOTION_NOTIFY=1` 和 `PUSH_PLUS_TOKEN`，详见[通知设置](#通知设置)。
+
+### 4. 先预览，再启用定时任务
+
+打开 **定时任务 → 新建任务**，名称填 `Zepp Life 步数同步`。先用下面的预览命令保存并手动运行一次。中间单独的 `--` 用来把后面的参数传给 Python 脚本。
+
+```bash
+task ByelikovTao_ZeppLife-Steps_main/main.py -- --config /ql/data/config/zepp-life.json --check
+```
+
+确认日志里启用的账号数量和预览步数正确，再把**同一个任务**的命令改为下面这行并启用。
+
+```bash
+task ByelikovTao_ZeppLife-Steps_main/main.py -- --config /ql/data/config/zepp-life.json
+```
+
+青龙时区设为 `Asia/Shanghai`，定时规则填写以下表达式。
+
+```cron
+0 8,9,12,14,17,18,20,22 * * *
+```
+
+- **提示缺少模块**：缺少 `util` 或 `engine` 时核对订阅筛选条件并重新拉库。缺少 `Crypto` 或 `dotenv` 时检查 Python3 依赖。
+- **提示未启用账号**：示例默认全部关闭，请检查 `enabled` 和配置文件路径。
+- **始终只预览**：检查任务命令是否仍带 `--check`，以及环境变量 `MIMOTION_DRY_RUN` 是否仍为 `1`。
+- **更新后保留数据**：账号配置保存在上面的外部文件中。脚本的登录缓存和通知状态在脚本目录下的 `.mimotion/` 中，重建或删除订阅前请私下备份该目录。
 
 ## GitHub Actions
 
@@ -121,7 +205,7 @@ python main.py --check
 
 | 运行方式 | 登录缓存 | 晚间汇总 |
 | --- | --- | --- |
-| 本地并保留 `.mimotion/` | 可跨次复用 | 包含当天成功和失败次数，已受理的汇总当天去重 |
+| 本地或青龙，保留 `.mimotion/` | 可跨次复用 | 包含当天成功和失败次数，已受理的汇总当天去重 |
 | GitHub 托管运行器 | 每次使用新的临时环境 | 只汇总本次结果，跨次手动重跑可能重复推送 |
 
 工作流不会把个人登录令牌、缓存或主密钥提交回仓库。固定的 `AES_KEY` 可以让不同运行器在同一天算出一致的目标和时间分配。公开仓库的 Actions 日志可能对其他人可见，日志中会显示账号序号、执行结果和步数。
