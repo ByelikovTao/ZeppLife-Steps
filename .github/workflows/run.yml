@@ -1,0 +1,40 @@
+name: mimotion 优化版
+on:
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: 仅预览，不登录、不提交、不通知
+        type: boolean
+        default: true
+  schedule:
+    # UTC 对应北京时间 08、09、12、14、17、18、20、22 时
+    - cron: '0 0,1,4,6,9,10,12,14 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mimotion-daily
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.MIMOTION_ENABLED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: 安装依赖
+        run: python -m pip install -r requirements.txt
+      - name: 执行任务
+        env:
+          CONFIG: ${{ secrets.CONFIG }}
+          AES_KEY: ${{ secrets.AES_KEY }}
+          PUSH_PLUS_TOKEN: ${{ secrets.PUSH_PLUS_TOKEN }}
+          MIMOTION_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.preview && '1' || '0' }}
+        run: python main.py

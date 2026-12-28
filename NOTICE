@@ -1,0 +1,18 @@
+mimotion-optimized / mimotion 优化版
+
+This is a modified distribution of TonyJiangWJ/mimotion, not an official
+release by the original author. Thanks to TonyJiangWJ and contributors.
+
+Upstream author: TonyJiangWJ
+Repository: https://github.com/TonyJiangWJ/mimotion
+Source revision: e64b592a5ad508daf42c1804fa157dc62b19b068
+License: Apache License, Version 2.0 (see LICENSE)
+
+Changes in this distribution:
+- engine.py adapts the account runner from upstream main.py.
+- util/aes_help.py is distributed unchanged from the upstream revision.
+- util/zepp_helper.py limits request timeouts, suppresses sensitive debug
+  output and validates cached tokens with the current account identifier.
+- main.py and settings.py add separate account settings, weighted daily targets, encrypted
+  per-account caches, dry runs and failure alerts with daily summaries.
+- Offline tests, a read-only GitHub Actions workflow and examples are included.

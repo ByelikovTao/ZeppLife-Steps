@@ -1,0 +1,21 @@
+{
+  "accounts": [
+    {
+      "name": "账号 A",
+      "user": "alice@example.invalid",
+      "password": "请替换密码",
+      "min_step": 18000,
+      "max_step": 25000,
+      "enabled": false
+    },
+    {
+      "name": "账号 B",
+      "user": "bob@example.invalid",
+      "password": "请替换密码",
+      "min_step": 10000,
+      "max_step": 15000,
+      "enabled": false
+    }
+  ],
+  "SLEEP_GAP": 5
+}
